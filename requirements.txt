@@ -1,0 +1,8 @@
+# Python 3.11 or later. Versions below are those of the v2.0.0 run (Python 3.13).
+pandas==2.2.3
+numpy==2.4.6
+scipy==1.16.3
+scikit-learn==1.6.1
+xgboost==3.4.1
+joblib==1.6.0
+matplotlib==3.10.0
