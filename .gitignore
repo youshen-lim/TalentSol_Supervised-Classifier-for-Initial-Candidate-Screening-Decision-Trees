@@ -36,3 +36,10 @@ eggs/
 # For example, saved models or output files
 best_performing_model_pipeline.joblib
 upsampled_training_data.csv
+
+# The v2.0.0 model is published on purpose
+!model/dt_talentsol_xgb_no_protected_attributes.joblib
+
+# The v1.0 files are archived on purpose
+!docs/v1.0/best_performing_model_pipeline.joblib
+!docs/v1.0/upsampled_training_data.csv
