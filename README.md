@@ -96,7 +96,41 @@ v1 trained and compared 16 models. v2.0.0 does not retrain them. I list them her
 | 15 | Hybrid Voting ensemble | 0.698 | 0.551 | 0.605 |
 | 16 | Hybrid Stacking ensemble | 0.701 | 0.567 | 0.621 |
 
-**Do not compare these scores with the v2.0.0 results, and do not use them to rank the 16 models.** Every v1 model used Ethnicity as an input. Its test split also contained copies of training rows, which favors models that memorize. I kept XGBoost with HashingVectorizer because it was v1's saved model, not because this table proves it is best. The [v1 README](docs/v1.0/README.md#modeling-and-evaluation) describes each model.
+**Do not compare these scores with the v2.0.0 results, and do not use them to rank the 16 models.** Every v1 model used Ethnicity as an input. Its test split also contained copies of training rows, which favors models that memorize. I kept XGBoost with HashingVectorizer because it was v1's saved model, not because this table proves it is best. The next section explains each model.
+
+### What each v1 model means
+
+A model here has two parts: a method that turns text into numbers, and a method that learns from those numbers. All 16 models also used one-hot encoded columns for Job Roles and Ethnicity.
+
+**Turning text into numbers**
+
+| Method | What it does | Used by |
+|---|---|---|
+| CountVectorizer | Counts how often each word appears in a text | Model 1 |
+| TF-IDF | Gives a word more weight when it is frequent in one text but rare across all texts | Model 2 |
+| HashingVectorizer | Uses a formula to place each word in one of a fixed number of columns [12]. It stores no word list, so it saves memory, but different words can share a column | Models 3 and 9 to 14 |
+| Word2Vec | Learns a list of 100 numbers for each word, so that words used in similar ways get similar numbers [13]. v1 averaged them over each text | Model 4 |
+| FastText | Extends Word2Vec with pieces of words, so it can also handle words it has not seen [14]. v1 averaged the word numbers over each text | Model 5 |
+
+**Learning from the numbers**
+
+| Method | What it does | Models |
+|---|---|---|
+| Decision Tree | Asks a series of yes-or-no questions about the inputs until it reaches a score. You can read a small tree as a flowchart | 1 to 5 |
+| Averaging ensemble | Takes the plain average of the scores from models 1 to 5. An ensemble is a group of models that work together | 6 |
+| Voting ensemble | Averages the scores of its member models ("soft voting"). Its members were the trees from models 1, 2, 4 and 5 | 7 |
+| Stacking ensemble | Trains a second model, here logistic regression, to combine the scores of its members [15]. It had the same four members as the voting ensemble | 8 |
+| Random Forest | Builds many trees separately and averages them. Each tree sees a random sample of rows, and each split considers a random set of columns [5] | 9 |
+| Extra Trees | Works like a Random Forest, but also picks the split points at random [16]. In v1, each tree used all the rows it was given, not a random sample | 10 |
+| Gradient Boosting | Builds small trees one after another. Each new tree corrects the errors that remain [17] | 11 |
+| **XGBoost** | A faster form of gradient boosting that also penalizes complex trees [2] | 12 |
+| LightGBM | Another fast form of gradient boosting. It groups values into bins and merges columns that are mostly zeros, which saves work [18]. v1 did not use its optional row sampling | 13 |
+| AdaBoost | Builds small trees one after another. Each new tree gives more weight to the rows that earlier trees got wrong [19] | 14 |
+| Hybrid Voting and Hybrid Stacking | Combine eight members by voting or by stacking: models 1, 2 and 9 to 14 | 15 and 16 |
+
+The main difference is how the trees work together. Random Forest and Extra Trees build separate trees and average them. Boosting methods build trees in order, so each tree depends on the ones before it.
+
+These explanations come from the v1 README and the summary in the v1 notebook. I shortened them, checked them against the v1 code and added the research papers. I also corrected one detail: the v1 README says AdaBoost used a decision tree "stump", but the tuned model used trees up to four levels deep.
 
 ## Results
 
@@ -282,6 +316,14 @@ I published the notebook exactly as it ran and did not edit its text afterwards.
 9. van den Goorbergh, R., et al. (2022). [The harm of class imbalance corrections for risk prediction models](https://pmc.ncbi.nlm.nih.gov/articles/PMC9382395/). *Journal of the American Medical Informatics Association*.
 10. Elor, Y., & Averbuch-Elor, H. (2022). [To SMOTE, or not to SMOTE?](https://arxiv.org/abs/2201.08528) *arXiv:2201.08528*.
 11. XGBoost documentation. [XGBoost Parameters](https://xgboost.readthedocs.io/en/stable/parameter.html).
+12. Weinberger, K., et al. (2009). [Feature hashing for large scale multitask learning](https://doi.org/10.1145/1553374.1553516). *ICML '09*, 1113-1120.
+13. Mikolov, T., Chen, K., Corrado, G., & Dean, J. (2013). [Efficient Estimation of Word Representations in Vector Space](https://arxiv.org/abs/1301.3781). *arXiv:1301.3781*.
+14. Bojanowski, P., Grave, E., Joulin, A., & Mikolov, T. (2017). [Enriching Word Vectors with Subword Information](https://doi.org/10.1162/tacl_a_00051). *Transactions of the Association for Computational Linguistics*, 5, 135-146.
+15. Wolpert, D. H. (1992). [Stacked generalization](https://doi.org/10.1016/S0893-6080%2805%2980023-1). *Neural Networks*, 5(2), 241-259.
+16. Geurts, P., Ernst, D., & Wehenkel, L. (2006). [Extremely randomized trees](https://doi.org/10.1007/s10994-006-6226-1). *Machine Learning*, 63, 3-42.
+17. Friedman, J. H. (2001). [Greedy function approximation: A gradient boosting machine](https://doi.org/10.1214/aos/1013203451). *The Annals of Statistics*, 29(5), 1189-1232.
+18. Ke, G., et al. (2017). [LightGBM: A Highly Efficient Gradient Boosting Decision Tree](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html). *NeurIPS 2017*, 3146-3154.
+19. Freund, Y., & Schapire, R. E. (1997). [A Decision-Theoretic Generalization of On-Line Learning and an Application to Boosting](https://doi.org/10.1006/jcss.1997.1504). *Journal of Computer and System Sciences*, 55(1), 119-139.
 
 ## License
 
